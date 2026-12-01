@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>قسم المحاسبة – الجامعة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-5 9 5-9 5-9-5z"/><path d="M7 11.2v4.3c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-4.3"/><path d="M21 9v5"/></svg>
+        </div>
+        <div class="brand-text">
+          <strong id="orgName"></strong>
+          <span id="orgSub"></span>
+        </div>
+      </div>
+      <nav class="nav" id="navMain" aria-label="Main"></nav>
+      <nav class="nav nav-bottom" id="navBottom" aria-label="Settings"></nav>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="titles">
+          <h1 id="pageTitle"></h1>
+          <p id="pageSub"></p>
+        </div>
+        <div class="actions">
+          <label class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input type="search" id="searchInput" autocomplete="off">
+          </label>
+          <select id="periodSelect" class="select" aria-label="Period"></select>
+          <button class="btn btn-ghost" id="langBtn" type="button"></button>
+          <button class="btn btn-primary" id="newInvoiceBtn" type="button"></button>
+        </div>
+      </header>
+
+      <main id="view" class="view"></main>
+    </div>
+
+    <aside class="mazen" id="mazen" aria-label="Mazen"></aside>
+  </div>
+  <button type="button" class="mazen-fab" id="mazenFab" aria-label="Mazen"></button>
+
+  <dialog id="modal" class="modal">
+    <form method="dialog" id="modalForm" novalidate>
+      <div class="modal-head">
+        <h2 id="modalTitle"></h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-foot">
+        <span class="form-error" id="modalError"></span>
+        <button type="button" class="btn btn-ghost" data-close id="modalCancel"></button>
+        <button type="submit" class="btn btn-primary" id="modalSubmit"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/templates.js"></script>
+  <script src="js/export.js"></script>
+  <script src="js/samples.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

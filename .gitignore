@@ -1,0 +1,5 @@
+# local tools and copies that are not part of the site
+.claude/
+Accountant-Site/
+*.zip
+قسم المحاسبة – الجامعة.html
