@@ -8,6 +8,10 @@ The site opens on a start page: **Start a new company** (its name and capital). 
 
 The accounting period is the calendar year 2026 unless another one (at most 12 months) is set in Settings; the period at the top is one of its four quarters or all of it.
 
+A light mode (☀ button at the top or on the start page) is remembered in each browser; the dark look is the default.
+
+Sale and purchase forms take a trade discount % next to the amount: as in the course it is not recorded, the operation is recorded at the net amount. Cash-discount terms (e.g. 2% within 10 days) are set with "On account" and applied automatically on settlement.
+
 Two sample companies (a service company with a full accounting cycle, and a merchandising company) can be created from the start page or Settings. Each is a new, separate company; your data is not touched.
 
 ## Pages
@@ -30,7 +34,7 @@ Two sample companies (a service company with a full accounting cycle, and a merc
 
 ## Mazen (the assistant on the left)
 
-Mazen answers questions about the system, prepares any operation written in a sentence (purchase, sale, revenue, expense, collection, payment, returns & allowances, accruals, distributions, capital, loans), reviews the entries for mistakes, and opens any entry for editing ("عدّل القيد JE-0003 المبلغ 5000"). New customer / supplier names in a sentence are added automatically. His built-in answers work everywhere; on the published page Claude answers what he cannot.
+Mazen answers questions about the system and about the course itself (the professor's 8 decks: framework, statements, equation, journal and ledger, trial balance, adjustments, worksheet, closing, merchandising), explains any entry side by side with the debit / credit rule ("ما قيد شراء سيارة على الحساب؟"), deletes an entry on request ("احذف القيد JE-0003"), prepares any operation written in a sentence (purchase, sale, revenue, expense, collection, payment, returns & allowances, accruals, distributions, capital, loans), reviews the entries for mistakes, and opens any entry for editing ("عدّل القيد JE-0003 المبلغ 5000"). New customer / supplier names in a sentence are added automatically. His built-in answers work everywhere; on the published page Claude answers what he cannot.
 
 ## Files
 
@@ -59,7 +63,7 @@ When the page runs as a published Claude artifact, `connectRemote` in `js/store.
 
 - Every entry is checked before it is saved: no negative amounts, debits = credits, and entries on Debtors (1201) or Creditors (2101) must name the customer or supplier.
 - Nothing can be paid out of cash beyond what is there on that date.
-- Any entry can be edited (amount, date, description, accounts); every edit is kept in the operations log. Documents can also be cancelled, and manual entries reversed, by a reversing entry.
+- Any entry can be edited (amount, date, description, accounts) or deleted (the Delete button next to Edit; permanent, noted in the operations log; refused in a closed period, for closing entries, when automatic adjustments rest on it, or when it would leave cash negative). Documents can also be cancelled, and manual entries reversed, by a reversing entry, which keeps them on record.
 - Recording closing entries closes the books through the closing date: nothing can be recorded, edited or cancelled on or before it.
 - Books saved by an earlier version keep working: a book already closed into retained earnings keeps that closing method, and assets / loans that already have automatic entries keep the accounts they used. New ones use the detailed accounts (depreciation expense per asset type, interest receivable / payable, prepaid rent / insurance).
 - Every main page has a "Print / PDF" button (PDF or Excel of the page's tables); a "?" next to section titles explains the section.

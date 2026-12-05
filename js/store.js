@@ -1832,6 +1832,63 @@
       save();
     },
 
+    /**
+     * Delete an entry for good (unlike cancelling, nothing stays on record except the operations log).
+     * eid is a ledger entry id: a manual journal, a document (":i" / ":e" / ":f" → the whole document)
+     * or one of its settlements (":r0" / ":p0"). Refused in a closed period, for closing entries and
+     * reversal pairs, when automatic adjustments were already recorded on it, or when it would leave
+     * cash negative afterwards.
+     */
+    deleteEntry(eid) {
+      const total = lines => r2(lines.reduce((s, l) => s + (+l.dr || 0), 0));
+      const autoOn = sids => state.journals.some(x => x.auto && sids.includes(x.auto.sid));
+      const j = state.journals.find(x => x.id === eid);
+      if (j) {
+        if (j.kind === 'closing') fail('قيود الإقفال لا تُحذف', 'Closing entries cannot be deleted');
+        if (j.reversedBy || j.reverses) fail('هذا القيد جزء من قيد عكسي؛ لا يُحذف', 'This entry is part of a reversal and cannot be deleted');
+        guardDate(j.date);
+        const sids = state.schedules.filter(s => s.jid === j.id).map(s => s.id);
+        if (autoOn(sids)) fail('سُجلت تسويات تلقائية على هذا القيد (فوائد أو إيراد مقدم)؛ احذفها أولاً', 'Automatic adjustments were recorded on this entry; delete them first');
+        guardCash([], [{ date: j.date, lines: j.lines }]);
+        state.journals = state.journals.filter(x => x !== j);
+        state.schedules = state.schedules.filter(s => s.jid !== j.id);
+        logOp('delete', 'حذف القيد ' + j.number + ': ' + tx2(j.desc), 'Deleted ' + j.number, { date: j.date, ref: j.number, amount: total(j.lines) });
+        save(); return;
+      }
+      const [docId, part] = String(eid).split(':');
+      const inv = state.invoices.find(x => x.id === docId), exp = !inv && state.expenses.find(x => x.id === docId);
+      const doc = inv || exp;
+      if (!doc) fail('القيد غير موجود', 'Entry not found');
+      const isInv = !!inv, build = isInv ? invoiceEntries : billEntries;
+      if (/^[rp]\d+$/.test(part || '')) {
+        // one collection / payment of the document
+        const list = (isInv ? doc.receipts : doc.payments) || [];
+        const rec = list.filter(x => !x.initial)[+part.slice(1)];
+        if (!rec) fail('العملية غير موجودة', 'Not found');
+        if (+rec.interest > 0) fail('هذا السداد يشمل فوائد؛ لا يُحذف هنا', 'This settlement includes interest and cannot be deleted here');
+        guardDate(rec.date);
+        const own = build(doc).filter(e => e.id === doc.id + ':' + part);
+        guardCash([], own);
+        const at = list.indexOf(rec);
+        list.splice(at, 1);
+        logOp('delete', 'حذف ' + (isInv ? 'تحصيل' : 'سداد') + ' على ' + doc.number + ' (' + fmtN(+rec.amount) + ')', 'Deleted a settlement on ' + doc.number,
+          { date: rec.date, ref: doc.number, amount: r2(+rec.amount) });
+        save(); return;
+      }
+      // the whole document, with its settlements and its schedules
+      guardDate(doc.date);
+      ((isInv ? doc.receipts : doc.payments) || []).forEach(r => guardDate(r.date));
+      if (doc.voided) guardDate(doc.voided.date);
+      const sids = state.schedules.filter(s => s.docId === doc.id).map(s => s.id);
+      if (autoOn(sids)) fail('سُجلت تسويات تلقائية على هذا المستند (إهلاك أو مقدمات أو فوائد)؛ احذفها أولاً من قيود اليومية', 'Automatic adjustments were recorded on this document (depreciation, prepaid, interest); delete them first');
+      const own = build(doc);
+      guardCash([], doc.voided ? own.concat([{ date: doc.voided.date, lines: reversal(own) }]) : own);
+      if (isInv) state.invoices = state.invoices.filter(x => x !== doc); else state.expenses = state.expenses.filter(x => x !== doc);
+      state.schedules = state.schedules.filter(s => s.docId !== doc.id);
+      logOp('delete', 'حذف ' + doc.number + ': ' + tx2(doc.desc), 'Deleted ' + doc.number, { date: doc.date, ref: doc.number, amount: (isInv ? invCalc(doc) : expCalc(doc)).total });
+      save();
+    },
+
     /* ---------- Returns & allowances, accruals, distributions ---------- */
 
     /**

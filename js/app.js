@@ -22,6 +22,11 @@
     set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* blocked */ } },
   };
   let lang = pref.get('uniacc.lang') || 'ar';
+  // dark by default; the light look is remembered in this browser
+  let theme = pref.get('uniacc.theme') === 'light' ? 'light' : 'dark';
+  const applyTheme = () => { document.documentElement.dataset.theme = theme; };
+  applyTheme();
+  const themeLabel = () => theme === 'dark' ? '☀ ' + (lang === 'ar' ? 'الوضع الفاتح' : 'Light mode') : '☾ ' + (lang === 'ar' ? 'الوضع الداكن' : 'Dark mode');
   // periods: the four quarters of the financial year, or all of it
   const PERIODS = ['q1', 'q2', 'q3', 'q4', 'all'];
   let period = PERIODS.includes(pref.get('uniacc.period')) ? pref.get('uniacc.period') : null;
@@ -161,6 +166,7 @@
     $('periodSelect').innerHTML = PERIODS.filter(periodOk)
       .map(p => `<option value="${p}"${p === period ? ' selected' : ''}>${t('period.' + p)}${p === 'all' ? '' : quarterLabel(p)}</option>`).join('');
     $('langBtn').textContent = t('lang.toggle');    setHeaderButton();
+    $('themeBtn').textContent = themeLabel();
     $('modalCancel').textContent = t('act.cancel');
     renderMazen();
   }
@@ -221,6 +227,8 @@
     void: () => L2('ملغاة', 'Cancelled'),
   };
   const voidBadge = () => `<span class="badge neutral">${L2('ملغى', 'Cancelled')}</span>`;
+  /** The delete button that sits next to every Edit button. */
+  const delBtn = id => `<button type="button" class="btn btn-danger btn-sm" data-action="deleteEntry" data-id="${esc(id)}">${L2('حذف', 'Delete')}</button>`;
   const badge = st => st === 'void' ? voidBadge() : `<span class="badge ${st}">${STATUS_TXT[st]()}</span>`;
   const expBadge = st => st === 'void' ? voidBadge() : st === 'paid' ? `<span class="badge paid">${t('exp.paid')}</span>`
     : st === 'overdue' ? `<span class="badge overdue">${t('status.overdue')}</span>`
@@ -422,7 +430,7 @@
         </form>
         <div class="start-samples"><span class="muted">${L2('أو جرّب شركة جاهزة بالبيانات (تُنشأ منفصلة):', 'Or try a company already filled with data (created separately):')}</span>${sampleButtons()}</div>
         ${list.length ? `<h3 class="co-title">${L2('شركاتك', 'Your companies')}</h3><div class="co-list">${items}</div>` : ''}
-        <button type="button" class="btn-link start-lang" data-action="langToggle">${t('lang.toggle')}</button>
+        <div class="start-links"><button type="button" class="btn-link start-lang" data-action="langToggle">${t('lang.toggle')}</button><button type="button" class="btn-link start-lang" data-action="themeToggle">${themeLabel()}</button></div>
       </div></div>`;
   }
   /** A new, separate company already filled with data (the user's own companies are not touched). */
@@ -654,7 +662,7 @@
         <td class="num"><b>${money(c.total)}</b></td><td class="num">${money(c.total - o)}</td><td class="num">${money(o)}</td>
         <td>${badge(st)}</td>
         <td class="actions-cell">${o > 0.004 && i.customerId ? `<button type="button" class="btn btn-ghost btn-sm" data-action="collect" data-id="${i.id}">${t('act.markPaid')}</button>` : ''}
-          ${i.voided ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-action="editEntry" data-id="${i.id}:i">${L2('تعديل', 'Edit')}</button><button type="button" class="btn btn-danger btn-sm" data-action="voidInvoice" data-id="${i.id}">${L2('إلغاء', 'Cancel')}</button>`}</td></tr>`;
+          ${i.voided ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-action="editEntry" data-id="${i.id}:i">${L2('تعديل', 'Edit')}</button>${delBtn(i.id + ':i')}<button type="button" class="btn btn-danger btn-sm" data-action="voidInvoice" data-id="${i.id}">${L2('إلغاء', 'Cancel')}</button>`}</td></tr>`;
     }).join('') || empty(10);
     const toolbar = `<div class="toolbar">${tabs('invFilter', [['all', t('filter.all')], ['paid', t('status.paid')], ['partial', STATUS_TXT.partial()], ['pending', t('status.pending')], ['overdue', t('status.overdue')]], ui.invFilter)}
       <button type="button" class="btn btn-primary" data-action="newInvoice">${t('btn.newInvoice')}</button></div>`;
@@ -690,7 +698,7 @@
         <td class="num">${money(c.total - o)}</td><td class="num">${money(o)}</td>
         <td>${expBadge(st)}</td>
         <td class="actions-cell">${o > 0.004 ? `<button type="button" class="btn btn-ghost btn-sm" data-action="pay" data-id="${e.id}">${t('act.pay')}</button>` : ''}
-          ${e.voided ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-action="editEntry" data-id="${e.id}:e">${L2('تعديل', 'Edit')}</button><button type="button" class="btn btn-danger btn-sm" data-action="voidExpense" data-id="${e.id}">${L2('إلغاء', 'Cancel')}</button>`}</td></tr>`;
+          ${e.voided ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-action="editEntry" data-id="${e.id}:e">${L2('تعديل', 'Edit')}</button>${delBtn(e.id + ':e')}<button type="button" class="btn btn-danger btn-sm" data-action="voidExpense" data-id="${e.id}">${L2('إلغاء', 'Cancel')}</button>`}</td></tr>`;
     }).join('') || empty(9);
 
     return chips +
@@ -712,7 +720,7 @@
       rows += `<tr data-g="${g}" class="entry-head">
         <td>${dateLabel(e.date)}</td><td class="ref">${esc(e.ref)}</td><td colspan="3"><b>${esc(descText(e.desc))}</b></td>
         <td><span class="tag">${e.source === 'void' ? L2('إلغاء', 'Cancellation') : e.opening ? L2('أول المدة', 'Opening') : e.auto ? L2('تلقائي', 'Automatic') : t('src.' + e.source)}</span> ${kindTag(e.kind)}${e.reversedBy ? ` <span class="tag">${L2('معكوس', 'Reversed')}</span>` : ''}${e.reverses ? ` <span class="tag">${L2('قيد عكسي', 'Reversal')}</span>` : ''}</td>
-        <td class="actions-cell">${canEdit(e) ? `<button type="button" class="btn btn-ghost btn-sm" data-action="editEntry" data-id="${esc(e.id)}">${L2('تعديل', 'Edit')}</button>` : ''}${e.source === 'manual' && !e.reversedBy && !e.reverses && e.kind !== 'closing' && !e.vatSettle ? `<button type="button" class="btn btn-danger btn-sm" data-action="reverseJournal" data-id="${e.docId}">${L2('عكس', 'Reverse')}</button>` : ''}</td></tr>`;
+        <td class="actions-cell">${canEdit(e) ? `<button type="button" class="btn btn-ghost btn-sm" data-action="editEntry" data-id="${esc(e.id)}">${L2('تعديل', 'Edit')}</button>${delBtn(e.id)}` : ''}${e.source === 'manual' && !e.reversedBy && !e.reverses && e.kind !== 'closing' && !e.vatSettle ? `<button type="button" class="btn btn-danger btn-sm" data-action="reverseJournal" data-id="${e.docId}">${L2('عكس', 'Reverse')}</button>` : ''}</td></tr>`;
       lines.forEach(l => {
         dr += +l.dr || 0; cr += +l.cr || 0;
         rows += `<tr data-g="${g}"><td></td><td></td>
@@ -756,10 +764,10 @@
     accrual: ['مستحقات', 'Accruals', 'pending'], distribution: ['توزيعات', 'Distributions', 'pending'], capital: ['رأس المال', 'Capital', 'paid'],
     company: ['بدء الشركة', 'Company start', 'paid'], journal: ['قيد يومية', 'Journal entry', 'neutral'], opening: ['أرصدة أول المدة', 'Opening balances', 'neutral'],
     advance: ['دفعة مقدمة', 'Advance', 'pending'], loan: ['قرض', 'Loan', 'neutral'], repay: ['سداد قرض', 'Loan repayment', 'neutral'], asset: ['أصول ثابتة', 'Fixed assets', 'neutral'],
-    adjust: ['تسوية', 'Adjustment', 'pending'], closing: ['إقفال', 'Closing', 'neutral'], edit: ['تعديل', 'Edit', 'partial'], void: ['إلغاء', 'Cancellation', 'overdue'],
+    adjust: ['تسوية', 'Adjustment', 'pending'], closing: ['إقفال', 'Closing', 'neutral'], edit: ['تعديل', 'Edit', 'partial'], delete: ['حذف', 'Deletion', 'overdue'], void: ['إلغاء', 'Cancellation', 'overdue'],
     reverse: ['قيد عكسي', 'Reversal', 'overdue'], contact: ['جهة جديدة', 'New contact', 'neutral'], settings: ['إعدادات', 'Settings', 'neutral'],
   };
-  const OP_GROUPS = { sales: ['sale', 'collect'], purchases: ['purchase', 'pay'], other: ['return', 'accrual', 'distribution', 'capital', 'company', 'journal', 'opening', 'advance', 'loan', 'repay', 'asset', 'adjust', 'closing', 'contact', 'settings'], changes: ['edit', 'void', 'reverse'] };
+  const OP_GROUPS = { sales: ['sale', 'collect'], purchases: ['purchase', 'pay'], other: ['return', 'accrual', 'distribution', 'capital', 'company', 'journal', 'opening', 'advance', 'loan', 'repay', 'asset', 'adjust', 'closing', 'contact', 'settings'], changes: ['edit', 'delete', 'void', 'reverse'] };
   /** The entry an operation points at (for its Edit button). */
   function opTarget(x) {
     if (!x.t || !x.tid) return null;
@@ -777,7 +785,7 @@
       const tgt = opTarget(x), e = tgt && S.ledger().find(en => en.id === tgt);
       return `<tr><td>${when(x.at)}</td><td>${dateLabel(x.date)}</td><td><span class="badge ${k[2]}">${esc(L2(k[0], k[1]))}</span></td>
         <td>${esc(lang === 'ar' ? x.ar : (x.en || x.ar))}</td><td class="ref">${esc(x.ref || '')}</td><td class="num">${x.amount != null ? money(x.amount) : ''}</td>
-        <td class="actions-cell">${tgt && e && canEdit(e) ? `<button type="button" class="btn btn-ghost btn-sm" data-action="editEntry" data-id="${esc(tgt)}">${L2('تعديل', 'Edit')}</button>` : ''}</td></tr>`;
+        <td class="actions-cell">${tgt && e && canEdit(e) ? `<button type="button" class="btn btn-ghost btn-sm" data-action="editEntry" data-id="${esc(tgt)}">${L2('تعديل', 'Edit')}</button>${delBtn(tgt)}` : ''}</td></tr>`;
     }).join('') || empty(7);
     const count = k => all.filter(x => (OP_GROUPS[k] || []).includes(x.kind)).length;
     const chips = `<div class="chips">${chip(L2('كل العمليات', 'All operations'), all.length, true)}${chip(L2('مبيعات وتحصيل', 'Sales & collections'), count('sales'), true)}${chip(L2('مشتريات وسداد', 'Purchases & payments'), count('purchases'), true)}${chip(L2('تعديلات وإلغاءات', 'Edits & cancellations'), count('changes'), true)}</div>`;
@@ -1797,11 +1805,15 @@
   const partyName = (b, name) => { const v = vOf(b, name); return v === '__new' ? vOf(b, 'newContact').trim() : v ? contactName(v) : ''; };
 
   /* ---------- Sale of goods / service ---------- */
+  /** The trade discount in the form summary: list price − discount = net amount recorded. */
+  const tradeSpan = (list, pct, net) => pct > 0 && list > 0
+    ? `<span>${L2('الخصم التجاري', 'Trade discount')}: <b dir="ltr">${fmt(list)} − ${pct}% = ${fmt(net)}</b> <small class="muted">${L2('(لا يُسجل في الدفاتر؛ تُسجل العملية بالصافي)', '(not recorded; the operation is recorded at the net amount)')}</small></span>` : '';
   function draftSale(b) {
     const type = vOf(b, 'type'), date = vOf(b, 'date');
     // the amount is what the sale is recorded at (a trade discount is never recorded)
-    const list = U.r2(nOf(b, 'list')), trade = 0;
-    const amount = list, total = amount;
+    const list = U.r2(nOf(b, 'list')), trade = Math.min(100, Math.max(0, nOf(b, 'tradePct')));
+    // a trade discount is not recorded on its own: the operation is recorded at the net amount (as in the course)
+    const amount = U.r2(list * (1 - trade / 100)), total = amount;
     const p = readPay(b, 'sale', total, date || U.today());
     const party = partyVal(b, 'party');
     const account = type === 'goods' ? '4501' : vOf(b, 'account');
@@ -1815,12 +1827,13 @@
     ['recv', 'terms', 'plan', 'noteDue', 'noteRate'].forEach(k => { if (p[k]) doc[k] = p[k]; });
     let err = '';
     if (!date) err = L2('أدخل التاريخ', 'Enter the date');
+    else if (nOf(b, 'tradePct') < 0 || nOf(b, 'tradePct') >= 100) err = L2('نسبة الخصم التجاري بين 0 و100', 'The trade discount must be between 0 and 100%');
     else if (list < 0 || nOf(b, 'cost') < 0 || nOf(b, 'freight') < 0 || nOf(b, 'earnMonths') < 0) err = L2('لا يُقبل رقم سالب', 'No negative numbers');
     else if (!(amount > 0)) err = L2('أدخل المبلغ', 'Enter the amount');
     else if (type === 'goods' && !(doc.cost > 0)) err = L2('أدخل تكلفة البضاعة المباعة', 'Enter the cost of goods sold');
     else if (doc.unearned && !(doc.unearned.months > 0)) err = L2('حدد عدد أشهر المدة', 'Set the number of months');
     else err = payProblem(b, p, total, party) || cashShort(S.invoiceEntries({ ...doc, id: 'pv', number: '—' }), date);
-    const sum = `<span>${t('col.total')}: <b>${money(amount)}</b> ${cur()}</span>` + (doc.freight ? `<span>${L2('مصروف الشحن على البائع', 'Shipping paid by the seller')}: <b>${money(doc.freight.amount)}</b></span>` : '') +
+    const sum = tradeSpan(list, trade, amount) + `<span>${t('col.total')}: <b>${money(amount)}</b> ${cur()}</span>` + (doc.freight ? `<span>${L2('مصروف الشحن على البائع', 'Shipping paid by the seller')}: <b>${money(doc.freight.amount)}</b></span>` : '') +
       (doc.unearned && doc.unearned.months > 0 ? `<span>${L2('يُكتسب شهرياً', 'Earned per month')}: <b>${money(amount / doc.unearned.months)}</b></span>` : '') +
       (termsText(doc, 'invoice') ? `<span>${esc(termsText(doc, 'invoice'))}</span>` : '');
     return { doc, err, sum };
@@ -1838,6 +1851,7 @@
         ${fld(t('f.date') + ' *', inp('date', 'date', U.today(), 'required'))}
         ${fld(L2('البيان (اختياري)', 'Description (optional)'), inp('desc', 'text', ''))}
         ${fld(t('f.amount') + ' *', inp('list', 'number', '', NUM))}
+        ${fld(L2('خصم تجاري % (اختياري)', 'Trade discount % (optional)'), inp('tradePct', 'number', '', PCT + ' placeholder="0"'))}
         ${fld(L2('الشحن والنقل (إن دفعه البائع)', 'Shipping & transport (if the seller pays)'), inp('freight', 'number', '', NUM + ' placeholder="0.00"'))}
         ${wrap('type:goods', fld(L2('تكلفة البضاعة المباعة', 'Cost of goods sold') + ' *', inp('cost', 'number', '', NUM)))}
         ${S.state.inv ? wrap('type:goods', fldDiv(L2('الكمية المباعة (لاقتراح التكلفة من بطاقة المخزون)', 'Units sold (to suggest the cost from the inventory card)'),
@@ -1894,8 +1908,9 @@
   }
   function draftBuy(b) {
     const type = vOf(b, 'type'), date = vOf(b, 'date'), account = buyAccount(b);
-    const list = U.r2(nOf(b, 'list')), trade = 0;
-    const amount = list, total = amount;
+    const list = U.r2(nOf(b, 'list')), trade = Math.min(100, Math.max(0, nOf(b, 'tradePct')));
+    // a trade discount is not recorded on its own: the operation is recorded at the net amount (as in the course)
+    const amount = U.r2(list * (1 - trade / 100)), total = amount;
     const p = readPay(b, 'buy', total, date || U.today());
     const party = partyVal(b, 'party');
     const typeLabel = (BUY_TYPES().find(x => x[0] === type) || [])[1];
@@ -1910,6 +1925,7 @@
     if (type === 'prepaid') doc.prepaid = { acc: vOf(b, 'ppAcc'), start: vOf(b, 'ppStart') || date, months: Math.round(nOf(b, 'ppMonths')) };
     let err = '';
     if (!date) err = L2('أدخل التاريخ', 'Enter the date');
+    else if (nOf(b, 'tradePct') < 0 || nOf(b, 'tradePct') >= 100) err = L2('نسبة الخصم التجاري بين 0 و100', 'The trade discount must be between 0 and 100%');
     else if ([list, nOf(b, 'freight'), nOf(b, 'salvage'), nOf(b, 'life'), nOf(b, 'ppMonths')].some(v => v < 0)) err = L2('لا يُقبل رقم سالب', 'No negative numbers');
     else if (!(amount > 0)) err = L2('أدخل المبلغ', 'Enter the amount');
     else if (depr && !(doc.asset.life > 0)) err = L2('أدخل العمر الإنتاجي ليُحسب الإهلاك تلقائياً', 'Enter the useful life so depreciation is automatic');
@@ -1917,7 +1933,7 @@
     else if (type === 'prepaid' && !(doc.prepaid.months > 0)) err = L2('حدد المهلة بعدد الأشهر', 'Set the period in months');
     else err = payProblem(b, p, total, party) || cashShort(S.billEntries({ ...doc, id: 'pv', number: '—' }), date);
     const cost = U.r2(amount + (doc.freight ? doc.freight.amount : 0));
-    const sum = `<span>${t('col.total')}: <b>${money(amount)}</b> ${cur()}</span>` +
+    const sum = tradeSpan(list, trade, amount) + `<span>${t('col.total')}: <b>${money(amount)}</b> ${cur()}</span>` +
       (doc.freight ? `<span>${L2('التكلفة مع الشحن', 'Cost with shipping')}: <b>${money(cost)}</b></span>` : '') +
       (depr && doc.asset.life > 0 ? `<span>${L2('الإهلاك السنوي (يُسجل تلقائياً)', 'Annual depreciation (automatic)')}: <b>${money((cost - doc.asset.salvage) / doc.asset.life)}</b></span>` : '') +
       (type === 'prepaid' && doc.prepaid.months > 0 ? `<span>${L2('يُستهلك شهرياً (تلقائياً)', 'Used per month (automatic)')}: <b>${money(amount / doc.prepaid.months)}</b></span>` : '') +
@@ -1939,6 +1955,7 @@
         ${fld(t('f.date') + ' *', inp('date', 'date', U.today(), 'required'))}
         ${fld(L2('البيان (اختياري)', 'Description (optional)'), inp('desc', 'text', ''))}
         ${fld(t('f.amount') + ' *', inp('list', 'number', '', NUM))}
+        ${fld(L2('خصم تجاري % (اختياري)', 'Trade discount % (optional)'), inp('tradePct', 'number', '', PCT + ' placeholder="0"'))}
         ${wrap('type:expense goods asset supplies', fld(L2('الشحن والنقل (يُضاف للتكلفة)', 'Shipping & transport (added to cost)'), inp('freight', 'number', '', NUM + ' placeholder="0.00"')))}
         <div data-show="type:asset" class="depr-only">${fld(L2('العمر الإنتاجي (سنوات)', 'Useful life (years)') + ' *', inp('life', 'number', '', 'min="0" step="0.5"'))}</div>
         <div data-show="type:asset" class="depr-only">${fld(L2('قيمة الخردة', 'Salvage value'), inp('salvage', 'number', '', NUM))}</div>
@@ -2985,7 +3002,7 @@ ${text}`;
     }
     // a trade discount is not recorded: the amount is what is left after it
     const net = op.amount && op.tradePct > 0 && op.tradePct < 100 ? U.r2(op.amount * (1 - op.tradePct / 100)) : op.amount;
-    const tradeNote = net !== op.amount ? L2(`الخصم التجاري ${op.tradePct}% لا يُسجل؛ المبلغ بعده ${fmt(net)}. `, `The ${op.tradePct}% trade discount is not recorded; the amount after it is ${fmt(net)}. `) : '';
+    const tradeNote = net !== op.amount ? L2(`الخصم التجاري ${op.tradePct}% وضعته في خانته؛ تُسجل العملية بالصافي ${fmt(net)}. `, `The ${op.tradePct}% trade discount is not recorded; the amount after it is ${fmt(net)}. `) : '';
     // without a description from Claude, the form writes one from the operation (e.g. «السيارات – شركة الأمل»)
     const common = { date: op.date, desc: op.desc || '' };
     const pay = { method: op.method === 'accrued' && op.op === 'sale' ? 'credit' : op.method, cashAcc: cash, paidNow: op.method === 'install' ? null : op.paidNow, discPct: op.discPct, discDays: op.discDays, netDays: op.netDays, noteDue: op.noteDue, noteRate: op.rate,
@@ -2993,13 +3010,13 @@ ${text}`;
     switch (op.op) {
       case 'purchase':
         purchaseForm({ type: op.type });
-        fillModal({ type: op.type, ...partyVals(op.party), ...common, list: net,
+        fillModal({ type: op.type, ...partyVals(op.party), ...common, list: op.amount, tradePct: op.tradePct,
           expAcc: op.type === 'expense' ? op.account : null, assetAcc: op.type === 'asset' ? op.account : null, ppAcc: op.type === 'prepaid' ? op.account : null,
           life: op.life, salvage: op.salvage, dStart: op.date, ppStart: op.date, ppMonths: op.months, freight: op.freight, ...pay, method: op.method === 'accrued' && op.type !== 'expense' ? 'credit' : pay.method });
         break;
       case 'sale':
         saleForm({ type: op.type });
-        fillModal({ type: op.type, account: op.type === 'service' ? op.account : null, ...partyVals(op.party), ...common, list: net, cost: op.cost, freight: op.freight,
+        fillModal({ type: op.type, account: op.type === 'service' ? op.account : null, ...partyVals(op.party), ...common, list: op.amount, tradePct: op.tradePct, cost: op.cost, freight: op.freight,
           timing: op.timing, earnStart: op.date, earnMonths: op.timing === 'period' ? op.months : null, ...pay });
         break;
       case 'return':
@@ -3545,7 +3562,9 @@ Reply [] when nothing is wrong.`;
     L2('راجع القيود', 'Review the entries'),
     L2('ما رصيد النقدية؟', 'What is the cash balance?'),
     L2('عدّل آخر قيد', 'Edit the last entry'),
+    L2('ما قيد بيع بضاعة على الحساب؟', 'What is the entry for a sale on account?'),
     L2('ما الفرق بين الخصم التجاري والخصم النقدي؟', 'Trade vs cash discount?'),
+    L2('ما هي أنواع التسويات؟', 'What are the kinds of adjustments?'),
   ];
   function renderMazen() {
     const box = $('mazen'), fab = $('mazenFab');
@@ -3740,9 +3759,58 @@ Reply [] when nothing is wrong.`;
       <li><b>أدوات:</b> «المعادلة المحاسبية» و«المخزون وتكلفته»، وزر «؟» بجانب العناوين يشرح كل قسم.</li></ol>
       اسألني «وين ألقى …؟» عن أي شيء، أو اكتب لي أي عملية.`,
     `<b>How the program works:</b><ol class="mz-list"><li>Start a company with its capital (recorded automatically).</li><li>Record daily operations with the dashboard buttons — each form builds the entry — or describe them to me.</li><li>Follow up in Operations, Customers & suppliers, Assets & liabilities; every entry can be edited.</li><li>At period end: adjustments, then closing entries.</li><li>Financial reports: every statement, with PDF / Excel.</li><li>Tools: the accounting equation and inventory costing; "?" explains each section.</li></ol>Ask me "where is …?" about anything, or describe an operation.`);
+  /** The course itself (the professor's 8 decks of «مبادئ المحاسبة والتقارير»), in short answers with the slides' own examples. */
+  const MZ_COURSE = () => {
+    const go = (ar, en, hash) => [L2(ar, en), () => { location.hash = hash; }];
+    return [
+      [['هدف المحاسبه', 'ما هي المحاسبه', 'تعريف المحاسبه', 'ما المحاسبه', 'المحاسبه الماليه'], L2('<b>المحاسبة</b> نظام للمعلومات يقوم على تحديد وتسجيل المعاملات وتوصيل النتائج (المعلومات) للمستخدمين.<br><b>هدف المحاسبة المالية:</b> تقديم معلومات مفيدة للمستخدمين الخارجيين لمساعدتهم على اتخاذ القرارات، عن: المركز المالي (ما لنا وما علينا)، ونتيجة الأعمال (ربح أو خسارة)، والتدفقات النقدية، والتغيرات في حقوق الملكية — وتُوصَّل عن طريق القوائم المالية.', 'Accounting is an information system that identifies and records transactions and communicates the results to users. Financial accounting gives external users useful information for decisions, through the financial statements.'), null],
+      [['مستخدمي المعلومات', 'المستخدمين', 'المستفيدين', 'داخليين', 'خارجيين'], L2('<b>المستخدمون الداخليون:</b> إدارة الشركة (المحاسبة الإدارية ومحاسبة التكاليف).<br><b>المستخدمون الخارجيون:</b> المستثمرون والعملاء والمقرضون والموردون والمحللون الماليون واتحادات العمال والجهات الحكومية (هيئة الزكاة والضريبة) والجهات الرقابية (السوق المالية، البنك المركزي) — وهؤلاء تخدمهم <b>المحاسبة المالية</b> التي يركز عليها المقرر.', 'Internal users: management. External users: investors, customers, lenders, suppliers, analysts, government and regulators — served by financial accounting.'), null],
+      [['القوائم الماليه', 'انواع القوائم', 'القوائم الاربع', 'الميزانيه العموميه', 'قائمه المركز المالي', 'قائمه الدخل', 'قائمه التدفقات', 'التغير في حقوق'], L2('القوائم المالية أربع:<ol class="mz-list"><li><b>قائمة المركز المالي (الميزانية العمومية):</b> ما تملكه الشركة وما عليها في نهاية الفترة.</li><li><b>قائمة الدخل:</b> نتيجة الأعمال — الربح = الإيرادات > المصروفات، والخسارة = الإيرادات < المصروفات.</li><li><b>قائمة التدفقات النقدية:</b> النقدية الداخلة والخارجة.</li><li><b>قائمة التغير في حقوق الملكية:</b> التغيرات في رأس المال.</li></ol>', 'Four statements: financial position (balance sheet), income statement, cash flows, changes in equity.'), go('افتح التقارير المالية', 'Open reports', '#reports')],
+      [['الخصائص النوعيه', 'خصائص المعلومات', 'الملاءمه', 'الملائمه', 'التمثيل الصادق', 'القيمه التنبؤيه', 'القيمه التاكيديه', 'الاهميه النسبيه', 'الخصائص الداعمه', 'منفعه القرار'], L2('<b>المعيار العام:</b> منفعة القرار.<br><b>الخصائص النوعية الأساسية:</b><br>• <b>الملاءمة</b>: القيمة التنبؤية، القيمة التأكيدية، الأهمية النسبية.<br>• <b>التمثيل الصادق</b>: الاكتمال، الحيادية، الخلو من الأخطاء.<br><b>الخصائص الداعمة:</b> القابلية للمقارنة، القابلية للتحقق، التوقيت المناسب (الوقتية)، القابلية للفهم.', 'Decision usefulness; fundamental: relevance (predictive, confirmatory, materiality) and faithful representation (complete, neutral, free from error); enhancing: comparability, verifiability, timeliness, understandability.'), null],
+      [['الافتراضات', 'الفروض', 'فرض الاستمراريه', 'الوحده المحاسبيه', 'فرض الفتره', 'قيد التكلفه', 'القيود والافتراضات'], L2('<b>القيد</b> عند تقديم المعلومات: <b>التكلفة</b> (تجميع البيانات وتشغيلها والتحقق منها ونشرها).<br><b>الافتراضات:</b><br>• <b>أساس الاستحقاق</b>: تسجيل كل ما يخص السنة من إيرادات (حُصّلت أم لا) ومصروفات (سُددت أم لا).<br>• <b>الاستمرارية</b>: المنشأة مستمرة ولا نية للتصفية.<br>• <b>الوحدة المحاسبية</b>: المنشأة كيان مستقل عن أصحابها.<br>• <b>الفترة المحاسبية</b>: تقسيم حياة المنشأة إلى فترات دورية (عادة سنة).', 'Constraint: cost. Assumptions: accrual basis, going concern, entity, periodicity.'), null],
+      [['الاصول المتداوله', 'الاصول غير المتداوله', 'تعريف الاصول', 'ما هي الاصول', 'انواع الاصول', 'اصول قصيره', 'اصول طويله'], L2('<b>الأصول:</b> موارد مملوكة للمنشأة أو تسيطر عليها ويُتوقع أن تحقق منافع اقتصادية مستقبلية.<br>• <b>متداولة</b> (تتحول لنقدية خلال سنة): النقدية، المخزون، العملاء (المدينون)، أوراق القبض، الأدوات والمهمات.<br>• <b>غير متداولة</b> (أكثر من سنة): الأصول الثابتة (مبانٍ، أراضٍ، آلات ومعدات، سيارات، أثاث، أجهزة)، الاستثمارات طويلة الأجل، الأصول غير الملموسة (السمعة، الشعار، الاسم التجاري).', 'Assets: current (cash, inventory, receivables, notes receivable, supplies) and non-current (fixed assets, long-term investments, intangibles).'), go('دليل الحسابات', 'Chart of accounts', '#accounts')],
+      [['الالتزامات المتداوله', 'الالتزامات غير المتداوله', 'تعريف الالتزامات', 'ما هي الالتزامات', 'الخصوم'], L2('<b>الالتزامات:</b> تعهدات على المنشأة للغير مقابل سلع أو خدمات على الحساب أو قروض.<br>• <b>متداولة</b> (تُسدد خلال سنة): الدائنون (الموردون)، أوراق الدفع قصيرة الأجل، القروض قصيرة الأجل، المصروفات المستحقة، الإيرادات المقدمة.<br>• <b>غير متداولة</b> (بعد سنة): أوراق الدفع طويلة الأجل، القروض طويلة الأجل.', 'Liabilities: current (payables, short-term notes and loans, accruals, unearned revenue) and non-current (long-term notes and loans).'), null],
+      [['حقوق الملكيه', 'تعريف حقوق', 'حق المالك', 'حقوق المالك'], L2('<b>حقوق الملكية:</b> حصة المالك المتبقية في الأصول بعد خصم الالتزامات، وتشمل رأس المال والأرباح والتوزيعات (المسحوبات).<br><b>رأس المال آخر السنة = رأس المال أول السنة + الأرباح − التوزيعات.</b><br>مثال الشريحة: استثمر أحمد 100,000 وحقق المشروع 50,000 ربحاً وسحب 20,000 ← حقوق الملكية آخر السنة = 130,000.', 'Equity = assets − liabilities: capital + profits − drawings.'), null],
+      [['معادله الميزانيه', 'كم تبلغ حقوق', 'كم تبلغ الالتزامات', 'كم تبلغ الاصول', 'تغير في الالتزامات'], L2('<b>الأصول = الالتزامات + حقوق الملكية</b><br>حقوق الملكية = الأصول − الالتزامات · الالتزامات = الأصول − حقوق الملكية.<br>مثال: أصول 100,000 والتزامات 40,000 ← حقوق الملكية 60,000. ولو زادت الأصول 50,000 وحقوق الملكية 10,000 ← زادت الالتزامات 40,000. كل عملية تبقي المعادلة متوازنة.', 'Assets = liabilities + equity, and its rearrangements.'), go('افتح المعادلة المحاسبية', 'Open the equation', '#equation')],
+      [['الاعتراف بالايراد', 'متي يسجل الايراد', 'تحقق الايراد', 'بكم يسجل الايراد', 'متي نسجل الايراد'], L2('يُسجل <b>الإيراد</b> عند تقديم الخدمة أو بيع البضاعة للعميل، لا عند التحصيل، وبقيمة الخدمة كاملة مهما كان المحصل.<br>مثال: خدمة بـ 60,000 حُصّل منها 20,000 ← يُسجل إيراد 60,000 (نقدية 20,000 + عملاء 40,000).<br>والمحصل مقدماً قبل تقديم الخدمة ليس إيراداً بل <b>التزام</b> (إيراد مقدم).', 'Revenue is recognised when the service is delivered or goods sold, at its full value, whatever was collected.'), null],
+      [['الاعتراف بالمصروف', 'متي يسجل المصروف', 'بكم يسجل المصروف', 'متي نسجل المصروف'], L2('يُسجل <b>المصروف</b> عند الحصول على الخدمة خلال الفترة، لا عند الدفع، وبكامل قيمة الخدمة المستفاد منها.<br>مثال: رواتب الفترة 5,000 دُفع منها 2,000 ← مصروف رواتب 5,000 (نقدية 2,000 + رواتب مستحقة 3,000).', 'An expense is recognised when the service is received, at its full value, whatever was paid.'), null],
+      [['تعريف صافي', 'معني صافي', 'صافي الربح هو', 'صافي الخساره هي'], L2('<b>صافي الربح:</b> زيادة الإيرادات المحققة عن المصروفات المرتبطة بها خلال فترة (يزيد حقوق الملكية).<br><b>صافي الخسارة:</b> نقص الإيرادات عن المصروفات (ينقص حقوق الملكية).', 'Net profit: revenue above expenses; net loss: below.'), null],
+      [['الدوره المحاسبيه', 'مراحل الدوره', 'خطوات الدوره'], L2('<b>الدورة المحاسبية</b> خطوات مترابطة حتى إعداد القوائم المالية:<ol class="mz-list"><li>التسجيل في دفتر اليومية العامة (يومياً).</li><li>الترحيل إلى دفتر الأستاذ (يومياً).</li><li>ميزان المراجعة قبل التسويات.</li><li>التسويات الجردية.</li><li>ميزان المراجعة بعد التسويات (ورقة العمل).</li><li>القوائم المالية وقيود الإقفال.</li></ol>', 'Journal → ledger → trial balance → adjustments → adjusted trial balance → statements and closing.'), go('خطوات الدورة في لوحة التحكم', 'Cycle on the dashboard', '#dashboard')],
+      [['دفتر اليوميه', 'قيد اليوميه', 'شكل دفتر اليوميه', 'القيد المزدوج'], L2('في <b>دفتر اليومية العامة</b> تُسجل كل عملية بقيد على قاعدة <b>القيد المزدوج</b>: لكل عملية طرفان، مدين ودائن، ومجموع المدين = مجموع الدائن.<br>• يبدأ القيد بالطرف المدين («من حـ/») ثم الدائن («إلى حـ/»).<br>• قد يكون في الطرف الواحد أكثر من حساب، المهم تساوي الجانبين.<br>• أرصدة أول الفترة لا تُسجل في اليومية؛ تُنقل مباشرة إلى حسابات الأستاذ.', 'Double entry: every transaction has a debit and a credit side of equal totals; the debit is written first.'), go('افتح قيود اليومية', 'Open the journal', '#journal')],
+      [['الترحيل', 'ترصيد', 'حساب t', 'حرف t', 'رصيد الحساب', 'شكل الحساب'], L2('<b>دفتر الأستاذ:</b> صفحة مستقلة لكل حساب على شكل حرف T: الجانب الأيمن <b>مدين</b> والأيسر <b>دائن</b> واسم الحساب في الوسط.<br><b>الترحيل:</b> نقل أرقام كل قيد من اليومية إلى حساباته في الأستاذ.<br><b>الترصيد:</b> الرصيد = الفرق بين الجانبين، ويوضع في الجانب الأكبر. مثال: نقدية أول 100,000 + مدين 280,000 − دائن 200,000 = 180,000 مدين.', 'Ledger: one T-account per account (right = debit in Arabic layout); posting copies the journal into it; balance = difference, on the larger side.'), go('دفتر الأستاذ (حساب T)', 'Ledger (T-account)', '#reports/ledger')],
+      [['ما هو ميزان المراجعه', 'تعريف ميزان المراجعه', 'هدف ميزان المراجعه', 'توازن الميزان', 'ميزان المراجعه متوازن'], L2('<b>ميزان المراجعة:</b> كشف بأرصدة حسابات الأستاذ — الأرصدة المدينة في عمود والدائنة في عمود، وهدفه التحقق من تساوي المدين والدائن.<br>توازنه <b>شرط ضروري لكنه غير كافٍ</b>: عدم التوازن يعني وجود خطأ حتماً، لكن التوازن لا ينفي الأخطاء (مثل عملية لم تُسجل أصلاً). ويُعد بعد الترحيل واستخراج الأرصدة.', 'A list of ledger balances in debit and credit columns; balancing is necessary but not sufficient.'), go('افتح ميزان المراجعة', 'Open the trial balance', '#reports/trial')],
+      [['انواع التسويات', 'المقدمات والمستحقات', 'قيود التسويه', 'ما هي التسويات', 'الغرض من التسويات', 'الاساس النقدي'], L2('<b>قيود التسويات</b> تُسجل في نهاية الفترة لتظهر كل إيرادات ومصروفات الفترة (وفقط ما يخصها) وفق <b>أساس الاستحقاق</b> — الأساس النقدي غير مسموح في المحاسبة المالية.<br>أنواعها أربعة:<br>• <b>مصروف مستحق</b> (حصلنا على الخدمة ولم نسدد) ← التزام.<br>• <b>إيراد مستحق</b> (قدمنا الخدمة ولم نحصّل) ← أصل.<br>• <b>مصروف مقدم</b> (دفعنا لخدمة قادمة) ← أصل.<br>• <b>إيراد مقدم</b> (حصّلنا لخدمة قادمة) ← التزام.<br>القاعدة: قيد التسوية <b>لا يتضمن النقدية</b> أبداً، وفيه دائماً مصروف بالمدين أو إيراد بالدائن.', 'Adjusting entries put every revenue and expense in its period (accrual basis): accrued expense / revenue, prepaid expense, unearned revenue. They never touch cash.'), go('افتح التسويات والإقفال', 'Open adjustments', '#period')],
+      [['قيد المصروف المستحق', 'تسويه مصروف مستحق', 'رواتب مستحقه', 'فوائد مستحقه الدفع'], L2('<b>المصروف المستحق</b> (حصلنا على الخدمة ولم نسدد حتى نهاية الفترة): من حـ/ المصروف (يظهر في قائمة الدخل) إلى حـ/ المصروف المستحق (التزام في الميزانية).<br>مثال الشريحة: رواتب مستحقة 2,400 ← من حـ/ مصروف الرواتب 2,400 إلى حـ/ الرواتب المستحقة 2,400.', 'Accrued expense: Dr expense, Cr accrued liability.'), [L2('سجّل مصروفاً مستحقاً', 'Record an accrued expense'), () => tplForm('adj_accrued_exp')]],
+      [['قيد الايراد المستحق', 'تسويه ايراد مستحق', 'فوائد مستحقه القبض', 'ايراد فوائد مستحق'], L2('<b>الإيراد المستحق</b> (قدمنا الخدمة ولم نحصّل حتى نهاية الفترة): من حـ/ الإيراد المستحق (أصل) إلى حـ/ الإيراد (قائمة الدخل).<br>مثال الشريحة: فوائد مستحقة لنا 20,000 ← من حـ/ فوائد مستحقة 20,000 إلى حـ/ إيراد الفوائد 20,000.', 'Accrued revenue: Dr accrued asset, Cr revenue.'), [L2('سجّل إيراداً مستحقاً', 'Record accrued revenue'), () => tplForm('adj_accrued_rev')]],
+      [['مصروف مقدم', 'ايجار مقدم', 'تامين مقدم', 'مدفوع مقدما', 'المصروفات المقدمه'], L2('<b>المصروف المقدم</b>: عند الدفع ← من حـ/ المصروف المقدم (أصل) إلى حـ/ النقدية. وفي نهاية الفترة نحوّل ما استُخدم إلى مصروف ← من حـ/ المصروف إلى حـ/ المصروف المقدم.<br>مثال الشريحة: إيجار 3 سنوات 30,000 ← مصروف السنة 10,000 ويبقى أصل 20,000. وتأمين 3,600 لثلاث سنوات بدأ في يوليو ← 1,200 سنوياً، يخص الفترة 6 أشهر = 600.', 'Prepaid: on payment Dr prepaid asset; at period end Dr expense, Cr prepaid by the part used.'), [L2('سجّل تسوية مصروف مقدم', 'Record a prepaid adjustment'), () => tplForm('adj_prepaid')]],
+      [['ايراد مقدم', 'ايراد غير مكتسب', 'ايرادات مؤجله', 'محصل مقدما', 'الايرادات المقدمه'], L2('<b>الإيراد المقدم (غير المكتسب)</b>: عند التحصيل ← من حـ/ النقدية إلى حـ/ إيراد مقدم (التزام). وفي نهاية الفترة نحوّل ما قدمناه فعلاً إلى إيراد ← من حـ/ إيراد مقدم إلى حـ/ الإيراد.<br>مثال الشريحة: حصّلنا 40,000 وقدمنا خدمات بـ 15,000 ← إيراد 15,000 ويبقى التزام 25,000. وإذا كان الرصيد 12,000 والمتبقي 4,000 ← المكتسب 8,000.', 'Unearned revenue: on receipt Cr liability; at period end Dr liability, Cr revenue by what was delivered.'), [L2('سجّل تسوية إيراد مقدم', 'Record an unearned adjustment'), () => tplForm('adj_unearned')]],
+      [['المهمات', 'مهمات مستخدمه', 'الادوات المكتبيه', 'مهمات مكتبيه'], L2('<b>المهمات</b> أصل متداول عند الشراء، وتُسوّى في نهاية الفترة بالمستخدم منها:<br><b>المهمات المستخدمة = رصيد أول الفترة + المشتريات − المتبقي بالجرد</b>.<br>القيد: من حـ/ مصروف المهمات إلى حـ/ المهمات.<br>مثال الشريحة: رصيد 8,000 والمتبقي 2,000 ← المستخدم 6,000، ويبقى أصل 2,000.', 'Supplies used = opening + purchases − count; Dr supplies expense, Cr supplies.'), [L2('سجّل المهمات المستخدمة', 'Record supplies used'), () => tplForm('adj_supplies')]],
+      [['مجمع الاهلاك', 'مجمع الاستهلاك', 'القيمه الدفتريه', 'استهلاك الاصول', 'الاستهلاك'], L2('<b>الإهلاك (الاستهلاك)</b>: النقص التدريجي في قيمة الأصل الثابت بالاستخدام أو التقادم أو مرور الزمن.<br><b>الإهلاك السنوي (القسط الثابت) = (التكلفة − الخردة) ÷ العمر الإنتاجي.</b><br>القيد: من حـ/ مصروف الإهلاك إلى حـ/ مجمع الإهلاك (حساب دائن بطبيعته يُطرح من الأصل في الميزانية).<br>مثال الشريحة: آلة 55,000 وخردة 5,000 وعمر 5 سنوات ← 10,000 سنوياً؛ القيمة الدفترية 45,000 ثم 35,000 ثم 25,000.', 'Straight-line depreciation = (cost − salvage) ÷ life; Dr depreciation expense, Cr accumulated depreciation (deducted from the asset).'), [L2('سجّل الإهلاك', 'Record depreciation'), () => tplForm('adj_depr')]],
+      [['ما هي ورقه العمل', 'تعريف ورقه العمل', 'خطوات ورقه العمل', 'اعداد ورقه العمل'], L2('<b>ورقة العمل</b> تلخص: ميزان المراجعة قبل التسويات ← التسويات ← ميزان المراجعة بعد التسويات.<br>القاعدة: إذا كان الرصيد والتسوية في <b>نفس الجانب</b> نجمعهما، وإذا كانا في جانبين مختلفين نطرح ونضع الفرق في الجانب الأكبر.', 'Worksheet: TB before + adjustments → adjusted TB (same side add, opposite sides subtract).'), go('افتح ورقة العمل', 'Open the worksheet', '#reports/worksheet')],
+      [['الحسابات المؤقته', 'الحسابات الدائمه', 'المؤقته والدائمه', 'حسابات مؤقته', 'حسابات دائمه'], L2('<b>الحسابات الدائمة</b> (تنتقل أرصدتها للفترة التالية ولا تُقفل): الأصول، الالتزامات، رأس المال، الأرباح المبقاة.<br><b>الحسابات المؤقتة</b> (تخص الفترة فقط وتُقفل في نهايتها): الإيرادات، المصروفات، التوزيعات.<br>لذلك مجمع الإهلاك مثلاً <b>لا يُقفل</b>.', 'Permanent accounts carry forward; temporary ones (revenue, expenses, distributions) are closed.'), go('افتح الإقفال', 'Open closing', '#period')],
+      [['كيف تقفل', 'اقفال الايرادات', 'اقفال المصروفات', 'اقفال التوزيعات', 'قيود الاقفال في السلايدات', 'معني الاقفال'], L2('<b>الإقفال</b> = جعل أرصدة الحسابات المؤقتة صفراً. الحساب المدين بطبيعته يوضع في الجانب الدائن من القيد ليُقفل، والدائن بطبيعته في المدين.<br>كما في الشرائح (إلى الأرباح المبقاة):<br>• إقفال الإيرادات: من حـ/ الإيرادات إلى حـ/ الأرباح المبقاة.<br>• إقفال المصروفات: من حـ/ الأرباح المبقاة إلى حـ/ المصروفات.<br>• إقفال التوزيعات: من حـ/ الأرباح المبقاة إلى حـ/ التوزيعات.<br>وفي النظام تختار الطريقة: الأرباح المبقاة (كالشرائح) أو ملخص الدخل ثم رأس المال.', 'Closing zeroes the temporary accounts; in the slides revenues, expenses and distributions close into retained earnings.'), go('افتح الإقفال', 'Open closing', '#period')],
+      [['المشروع التجاري', 'المشروع الخدمي', 'الفرق بين التجاري', 'منشاه تجاريه', 'منشاه خدميه'], L2('<b>المشروع التجاري</b> يشتري البضاعة من الموردين ثم يعيد بيعها، وفيه أصل ومصروف غير موجودين في الخدمي: <b>المخزون</b> (أصل متداول) و<b>تكلفة البضاعة المباعة</b> (المصروف الرئيسي). وإيراده الرئيسي «إيراد المبيعات» بدل «إيراد الخدمات».', 'A merchandising business buys and resells goods: inventory and cost of goods sold; main revenue is sales.'), null],
+      [['الجرد الدوري', 'الجرد المستمر والدوري', 'نظام الجرد', 'الفرق بين الجرد'], L2('<b>الجرد الدوري:</b> لا تُثبت حركة المخزون خلال الفترة، ويُحدد المخزون وتكلفة البضاعة المباعة مرة واحدة آخر السنة بالجرد.<br><b>الجرد المستمر</b> (المستخدم في المقرر وفي النظام): تُثبت الزيادة والنقص في المخزون أولاً بأول، ومع كل بيع تُثبت تكلفة البضاعة المباعة، فيُعرف رصيد المخزون في أي لحظة.', 'Periodic: inventory counted at year end only. Perpetual (used here): inventory and cost of goods sold updated with every operation.'), go('المخزون وتكلفته', 'Inventory costing', '#inventory')],
+      [['قيود الشراء', 'عمليات الشراء', 'مراحل الشراء'], L2('عمليات الشراء (جرد مستمر) — كلها على <b>حـ/ المخزون</b>:<br>• الشراء: من حـ/ المخزون إلى حـ/ النقدية أو الدائنين.<br>• نقل البضاعة المشتراة (التسليم محل البائع): من حـ/ المخزون إلى حـ/ النقدية.<br>• المردودات والمسموحات: من حـ/ الدائنين أو النقدية إلى حـ/ المخزون.<br>• السداد بخصم: من حـ/ الدائنين إلى حـ/ النقدية وحـ/ المخزون (الخصم المكتسب يخفض التكلفة).<br>مثال: مستحق 10,000 بخصم 10% ← نقدية 9,000 ومخزون 1,000.', 'Purchases: inventory is debited on purchase and freight-in, credited for returns/allowances and the discount earned.'), [L2('افتح شراء / مصروف', 'Open purchase'), () => purchaseForm({ type: 'goods' })]],
+      [['قيود البيع', 'عمليات البيع', 'مراحل البيع', 'قيدين للبيع'], L2('عمليات البيع (جرد مستمر):<br>• البيع <b>قيدان</b>: من حـ/ النقدية أو المدينين إلى حـ/ إيراد المبيعات (بسعر البيع)، ومن حـ/ تكلفة البضاعة المباعة إلى حـ/ المخزون (بالتكلفة).<br>• نقل البضاعة للعميل (التسليم محل المشتري): من حـ/ النقل للخارج إلى حـ/ النقدية.<br>• المردودات: قيدان (من حـ/ مردودات ومسموحات المبيعات إلى حـ/ المدينين، ومن حـ/ المخزون إلى حـ/ تكلفة البضاعة المباعة)؛ والمسموحات قيد واحد.<br>• التحصيل بخصم: من حـ/ النقدية وحـ/ الخصم النقدي المسموح به إلى حـ/ المدينين.', 'Sales: two entries (revenue at price, cost of goods sold at cost); freight-out is an expense; returns two entries, allowances one; the discount allowed is a debit.'), [L2('افتح بيع / إيراد', 'Open sale'), () => saleForm({ type: 'goods' })]],
+      [['النقل للداخل', 'النقل للخارج', 'مصاريف النقل', 'التسليم محل البائع', 'التسليم محل المشتري', 'نقل المشتريات', 'نقل المبيعات'], L2('<b>النقل للداخل</b> (نقل المشتريات، التسليم محل البائع والمشتري يدفع): يُضاف إلى تكلفة المخزون ← من حـ/ المخزون.<br><b>النقل للخارج</b> (نقل المبيعات، التسليم محل المشتري والبائع يدفع): مصروف بيعي تشغيلي ← من حـ/ مصروف النقل للخارج، ولا يدخل في صافي المبيعات.<br>في النظام: خانة «الشحن والنقل» في الشراء تُضاف للتكلفة، وفي البيع تُسجل مصروفاً.', 'Freight-in is added to inventory cost; freight-out is a selling expense.'), null],
+      [['10 ص 30', '2/10', 'شروط السداد', 'ن/30', 'ص 30', 'معني 2/10'], L2('شرط السداد مثل <b>10 / 10 ص 30</b>: خصم 10% إذا سُدد خلال 10 أيام، وآخر مهلة للسداد دون خصم 30 يوماً.<br>• السداد داخل المهلة ← نحصل على الخصم ونسدد الباقي.<br>• بعد المهلة ← نسدد كامل المبلغ.<br>الخصم يُحسب على <b>المستحق بعد المردودات والمسموحات</b>. مثال الشريحة: مشتريات 108,000 − مردودات 8,000 = 100,000 × 1% = 1,000 ← المسدد 99,000.<br>في النظام: اختر «على الحساب» واكتب النسبة والأيام، ويُطبق الخصم تلقائياً عند السداد داخل المهلة.', 'Terms like 10/10, n/30: discount if paid within 10 days, net due in 30; the discount is on the balance after returns.'), null],
+      [['الخصم التجاري', 'خصم تجاري', 'خصم الكميه', 'خصم العروض', 'الخصم الفوري', 'انواع الخصم', 'الفرق بين الخصم'], L2('<b>الخصم التجاري</b> (خصم العروض / الفوري): لا يظهر في الدفاتر عند البائع ولا المشتري؛ تُسجل العملية <b>بالصافي</b> بعده. مثال الشريحة: بضاعة 20,000 بخصم تجاري 10% ← تُسجل 18,000.<br><b>الخصم النقدي</b>: مقابل السداد المبكر، ويُسجل عند السداد (خصم مكتسب يخفض المخزون) أو التحصيل (خصم مسموح به مدين).<br><b>خصم الكمية</b>: لا يُتناول في المقرر.<br>في النظام: خانة «خصم تجاري %» بجانب المبلغ تحسب الصافي تلقائياً، وشرط الخصم النقدي في «على الحساب».', 'Trade discount: not recorded, the operation is recorded net (20,000 − 10% = 18,000). Cash discount: recorded on settlement.'), null],
+      [['صافي المبيعات', 'صافي المشتريات', 'مجمل الربح', 'قائمه الدخل في المشروع التجاري', 'حساب تكلفه البضاعه'], L2('قائمة الدخل في المشروع التجاري:<br>• <b>صافي المبيعات</b> = المبيعات − مردودات ومسموحات المبيعات − الخصم المسموح به.<br>• <b>صافي المشتريات</b> = المشتريات + النقل للداخل − مردودات ومسموحات المشتريات − الخصم المكتسب.<br>• <b>تكلفة البضاعة المباعة</b> = مخزون أول الفترة + صافي المشتريات − مخزون آخر الفترة.<br>• <b>مجمل الربح</b> = صافي المبيعات − تكلفة البضاعة المباعة.<br>• <b>صافي الربح</b> = مجمل الربح + الإيرادات الأخرى − المصروفات الأخرى (ومنها النقل للخارج).<br>مثال الشريحة: 300,000 − 20,000 − 10,000 = 270,000؛ تكلفة 185,000 ← مجمل ربح 85,000.', 'Net sales, net purchases, cost of goods sold, gross profit and net profit, with the slides\' example.'), go('قائمة الدخل', 'Income statement', '#reports/income')],
+      [['احذف', 'حذف القيد', 'حذف قيد', 'امسح', 'الحذف والالغاء'], L2('كل قيد بجانبه زر <b>«حذف»</b> مع «تعديل» (في قيود اليومية والفواتير والمشتريات و«العمليات»). الحذف نهائي ويبقى ذكره في «العمليات» فقط. أما «إلغاء» المستند أو «عكس» القيد فيبقيه في السجل مع قيد عكسي — وهو الأنسب للمحاسبة. ولا يُحذف شيء في فترة مقفلة. أو اكتب لي: «احذف القيد JE-0003».', 'Every entry has a Delete button next to Edit; deleting is permanent (only the Operations log keeps a note); cancel or reverse keeps it on record.'), null],
+    ];
+  };
+  /** Why each line of an entry is a debit or a credit (the slides\' rule: by the account\'s nature). */
+  function lineWhy(l) {
+    const a = S.account(l.acc); if (!a) return '';
+    const dr = +l.dr > 0, natDr = S.debitNormal(a);
+    const kind = a.contra ? L2('حساب مقابل', 'contra account') : L2({ asset: 'أصل', liability: 'التزام', equity: a.code === '3301' ? 'مسحوبات' : 'حقوق ملكية', revenue: 'إيراد', expense: 'مصروف' }[a.type], { asset: 'asset', liability: 'liability', equity: a.code === '3301' ? 'drawings' : 'equity', revenue: 'revenue', expense: 'expense' }[a.type]);
+    const up = dr === natDr;
+    return `<li><b>${esc(accLabel(a.code))}</b> (${kind}، ${natDr ? L2('طبيعته مدينة', 'debit nature') : L2('طبيعته دائنة', 'credit nature')}): ${up ? L2('زاد', 'increases') : L2('نقص', 'decreases')} ← ${dr ? L2('مدين', 'debit') : L2('دائن', 'credit')}</li>`;
+  }
   function mzHelp(n) {
     let best = null, score = 0;
-    MZ_KB().forEach(([keys, answer, act]) => {
+    MZ_COURSE().concat(MZ_KB()).forEach(([keys, answer, act]) => {
       const s = keys.reduce((a, k) => a + (n.includes(normAr(k)) ? (k.includes(' ') ? 2 : 1) : 0), 0);
       if (s > score) { score = s; best = { answer, act }; }
     });
@@ -3801,7 +3869,21 @@ Reply [] when nothing is wrong.`;
     if (has('كيف يشتغل', 'كيف يعمل', 'اشرح البرنامج', 'اشرح لي البرنامج', 'شرح البرنامج', 'كيف استخدم', 'طريقه الاستخدام', 'من وين ابدا', 'من اين ابدا', 'وش البرنامج', 'عن البرنامج', 'افهم البرنامج', 'كيف اشتغل علي')) return { sure: true, html: mzOverview() };
     if ((isQ || !/\d/.test(n)) && whereQ) { const w = mzWhere(n); if (w) return { sure: true, html: w }; }
     if (has('راجع', 'مراجعه', 'دقق', 'تدقيق', 'افحص', 'فحص', 'اخطاء', 'الاخطاء', 'خطا', 'غلط', 'review') && !has('كيف ', 'ميزان المراجعه') && !whereQ) return { sure: true, html: mzReviewReply() };
+    // «احذف القيد JE-0003»: the entry, and a button that deletes it (after the usual confirmation)
+    if (has('احذف', 'امسح', 'حذف القيد', 'حذف قيد', 'الغ القيد') && !has('كيف ', 'الفرق') && /\b(je|inv|exp)-[\d-]+/.test(n)) {
+      const refM = text.match(/\b(JE-\d{1,6}|INV-\d{4}-\d{1,6}|EXP-\d{1,6})\b/i), eid = refM ? refToEntry(refM[1]) : null;
+      const e = eid && S.ledger().find(x => x.id === eid);
+      if (!e) return { sure: true, html: L2('لم أجد هذا القيد. اكتب رقمه كما يظهر (مثل JE-0003).', 'I could not find that entry; write its number as shown (e.g. JE-0003).') };
+      if (!canEdit(e)) return { sure: true, html: L2(`القيد ${e.ref} لا يُحذف (قيد إقفال أو إلغاء أو جزء من قيد عكسي).`, `${e.ref} cannot be deleted.`) };
+      return { sure: true, html: `${esc(e.ref)} · ${esc(e.date)} · ${esc(descText(e.desc))} · <b class="num" dir="ltr">${fmt(e.lines.reduce((s, l) => s + (+l.dr || 0), 0))}</b><br>` + mzBtn(L2('احذفه', 'Delete it'), () => ACTIONS.deleteEntry(eid)) + `<div class="muted" style="font-size:12px;margin-top:6px">${L2('الحذف نهائي؛ لإبقائه في السجل استخدم «إلغاء» أو «عكس».', 'Deleting is permanent; to keep it on record, cancel or reverse it.')}</div>` };
+    }
     if ((has('عدل', 'تعديل', 'صحح', 'تصحيح', 'غير مبلغ', 'غير تاريخ', 'غير البيان', 'غير الشهر') || /\b(je|inv|exp)-\d/.test(n)) && !has('كيف ', 'طريقه')) return { sure: true, html: mzEdit(text, n) };
+    // «ما قيد شراء سيارة على الحساب؟» / «كيف أسجل تحصيل من عميل؟»: the entry of that operation, with why each side
+    if (isQ && has('قيد', 'اسجل', 'تسجيل', 'يسجل', 'نسجل', 'اثبات', 'نثبت', 'الطرف المدين', 'الطرف الدائن') && !has('قيود الاقفال', 'قيد يدوي', 'قيد اليوميه', 'قيود التسويه', 'القيد المزدوج', 'حذف', 'تعديل')) {
+      const q = text.replace(/[؟?]/g, ' ').replace(/(?:^|\s)(?:ما|ماهو|ما هو|ما هي|كيف|وش|ايش|هو|هي|قيد|القيد|اسجل|أسجل|تسجيل|يسجل|نسجل|اثبات|إثبات|نثبت|الطرف المدين|الطرف الدائن|من|في|عند)(?=\s|$)/g, ' ');
+      const op = parseOp(q) || parseOp(text);
+      if (op && op.op) return { sure: true, html: opSummary(op, true) };
+    }
     if (isQ || has('رصيد', 'اجمالي', 'مجموع', 'صافي')) { const f = mzFigures(n); if (f && (has('رصيد', 'كم', 'اجمالي', 'مجموع', 'صافي', 'متوازن') || !isQ)) return { sure: true, html: f }; }
     if (!isQ) {
       const op = parseOp(text);
@@ -3824,7 +3906,7 @@ Reply [] when nothing is wrong.`;
    * What Mazen understood from a sentence, laid out before anything is opened: the operation, its
    * figures, the entry it will make, and what is missing — with a button that sends it to the form.
    */
-  function opSummary(op) {
+  function opSummary(op, teach) {
     const rows = [], warn = [];
     const add = (k, v) => { if (v != null && v !== '' && v !== false) rows.push(`<li><span>${k}</span><b>${v}</b></li>`); };
     const M = v => `<span class="num" dir="ltr">${fmt(v)}</span>`;
@@ -3838,7 +3920,7 @@ Reply [] when nothing is wrong.`;
     if (account) add(L2('الحساب', 'Account'), esc(accName(account)));
     if (op.op === 'return') { /* returns and allowances are listed below */ }
     else if (op.amount) add(L2('المبلغ', 'Amount'), M(op.amount) + (net !== op.amount ? L2(' ← بعد الخصم التجاري ', ' → after the trade discount ') + M(net) : ''));
-    else if (!['return'].includes(op.op)) warn.push(L2('لم أجد المبلغ؛ اكتبه في النموذج.', 'No amount found; enter it in the form.'));
+    else if (!['return'].includes(op.op) && !teach) warn.push(L2('لم أجد المبلغ؛ اكتبه في النموذج.', 'No amount found; enter it in the form.'));
     if (isSale && op.type === 'goods' && op.cost) add(L2('تكلفة البضاعة المباعة', 'Cost of goods sold'), M(op.cost));
     if (op.op === 'return') { add(L2('المردودات', 'Returns'), op.returns ? M(op.returns) : ''); add(L2('المسموحات', 'Allowances'), op.allowances ? M(op.allowances) : ''); }
     const partyKind = { purchase: 'supplier', pay: 'supplier', sale: 'customer', collect: 'customer', return: op.side === 'sale' ? 'customer' : 'supplier' }[op.op];
@@ -3877,29 +3959,55 @@ Reply [] when nothing is wrong.`;
     if (op.rate) add(L2('نسبة الفائدة', 'Interest rate'), op.rate + '%');
     add(L2('التاريخ', 'Date'), esc(op.date || U.today() + L2(' (اليوم)', ' (today)')));
     // the entry it will make (purchases and sales are drafted exactly as the forms do)
-    let entryHtml = '';
+    let entryHtml = '', drafted = null;
+    // asked "what is the entry for …?" with no amount: the entry's shape is shown without figures
+    const N = net > 0 ? net : (teach ? 1000 : 0);
     try {
       const date = op.date || U.today(), party = op.party && op.party.id ? op.party.id : null;
-      if (isBuy && account && net > 0) {
-        const paidNow = op.method === 'cash' ? net : ['partial', 'install'].includes(op.method) ? Math.min(op.paidNow || 0, net) : 0;
-        const doc = { supplierId: party, date, account, amount: net, list: net, tradePct: 0, vatRate: 0,
+      if (isBuy && account && N > 0) {
+        const paidNow = op.method === 'cash' ? N : ['partial', 'install'].includes(op.method) ? Math.min(op.paidNow || 0, N) : 0;
+        const doc = { supplierId: party, date, account, amount: N, list: N, tradePct: 0, vatRate: 0,
           liab: op.method === 'note' ? '2102' : ['credit', 'partial', 'install'].includes(op.method) ? '2101' : S.liabFor(account, party),
           payments: paidNow > 0 ? [{ id: 'pv', date, amount: paidNow, from: '1101', initial: true }] : [] };
         if (op.freight) doc.freight = { amount: op.freight, from: '1101' };
-        entryHtml = S.billEntries({ ...doc, id: 'pv', number: '—' }).map(e => entryTable(e.lines)).join('');
+        drafted = S.billEntries({ ...doc, id: 'pv', number: '—' });
       }
-      if (isSale && net > 0) {
-        const got = op.method === 'cash' ? net : ['partial', 'install'].includes(op.method) ? Math.min(op.paidNow || 0, net) : 0;
-        const doc = { customerId: party, date, account, amount: net, list: net, tradePct: 0, vatRate: 0, recv: op.method === 'note' ? '1202' : '1201',
+      if (isSale && N > 0) {
+        const got = op.method === 'cash' ? N : ['partial', 'install'].includes(op.method) ? Math.min(op.paidNow || 0, N) : 0;
+        const doc = { customerId: party, date, account, amount: N, list: N, tradePct: 0, vatRate: 0, recv: op.method === 'note' ? '1202' : '1201',
           receipts: got > 0 ? [{ id: 'pv', date, amount: got, to: '1101', initial: true }] : [] };
         if (op.type === 'goods' && op.cost) doc.cost = op.cost;
         if (op.timing === 'period' && op.months) doc.unearned = { start: date, months: op.months };
         if (op.freight) doc.freight = { amount: op.freight, from: '1101' };
-        entryHtml = S.invoiceEntries({ ...doc, id: 'pv', number: '—' }).map(e => entryTable(e.lines)).join('');
-        if (op.type === 'goods' && !op.cost) warn.push(L2('لم تذكر تكلفة البضاعة المباعة؛ أدخلها في النموذج (أو استخدم «اقترح التكلفة» من بطاقة المخزون).', 'No cost of goods sold given; enter it in the form.'));
+        drafted = S.invoiceEntries({ ...doc, id: 'pv', number: '—' });
+        if (op.type === 'goods' && !op.cost && !teach) warn.push(L2('لم تذكر تكلفة البضاعة المباعة؛ أدخلها في النموذج (أو استخدم «اقترح التكلفة» من بطاقة المخزون).', 'No cost of goods sold given; enter it in the form.'));
+      }
+      // the other operations: their usual entry, as in the slides
+      if (!drafted && !isBuy && !isSale) {
+        const A = op.amount || N || 1000, L = (acc, dr, cr) => ({ acc, dr, cr });
+        const shapes = {
+          capital: [L('1101', A, 0), L('3101', 0, A)], drawings: [L('3301', A, 0), L('1101', 0, A)], distribution: [L('3301', A, 0), L('1101', 0, A)],
+          loan: [L('1101', A, 0), L(op.longTerm ? '2501' : '2103', 0, A)], repayLoan: [L(op.longTerm ? '2501' : '2103', A, 0), L('1101', 0, A)],
+          collect: [L('1101', A, 0), L('1201', 0, A)], pay: [L('2101', A, 0), L('1101', 0, A)],
+          accrual: op.side === 'pay' ? [L(op.acc || '2302', A, 0), L('1101', 0, A)] : [L('1101', A, 0), L(op.acc || '1203', 0, A)],
+        };
+        if (op.op === 'return') {
+          const R = U.r2((op.returns || 0) + (op.allowances || 0)) || A, cashBack = op.settle === 'cash';
+          drafted = op.side === 'sale'
+            ? [{ lines: [L('4502', R, 0), L(cashBack ? '1101' : '1201', 0, R)] }].concat(op.returns || (teach && !op.allowances) ? [{ lines: [L('1150', op.cost || op.returns || A, 0), L('5001', 0, op.cost || op.returns || A)] }] : [])
+            : [{ lines: [L(cashBack ? '1101' : '2101', R, 0), L('1150', 0, R)] }];
+        } else if (shapes[op.op]) drafted = [{ lines: shapes[op.op] }];
+      }
+      if (drafted && drafted.length) {
+        const figures = net > 0 || (!isBuy && !isSale && (op.amount || op.returns || op.allowances));
+        // without an amount only the accounts and their sides are shown
+        const shape = lines => `<div class="example"><table><thead><tr><th>${t('col.account')}</th><th>${L2('الجانب', 'Side')}</th></tr></thead><tbody>${lines.map(l => `<tr data-nosearch><td style="padding-inline-start:${+l.cr > 0 ? 30 : 12}px">${+l.cr > 0 ? L2('إلى حـ/ ', 'Cr ') : L2('من حـ/ ', 'Dr ')}${esc(accLabel(l.acc))}</td><td>${+l.cr > 0 ? L2('دائن', 'Credit') : L2('مدين', 'Debit')}</td></tr>`).join('')}</tbody></table></div>`;
+        entryHtml = drafted.map(e => figures ? entryTable(e.lines) : shape(e.lines)).join('') +
+          `<div class="mz-why"><b>${L2('لماذا هذا القيد؟ (قاعدة المدين والدائن)', 'Why these sides? (the debit / credit rule)')}</b><ul>${[...new Map(drafted.flatMap(e => e.lines).map(l => [l.acc + (+l.dr > 0 ? 'd' : 'c'), l])).values()].map(lineWhy).join('')}</ul>
+            <small class="muted">${L2('الأصول والمصروفات والمسحوبات طبيعتها مدينة: تزيد بالمدين وتنقص بالدائن؛ والالتزامات ورأس المال والإيرادات طبيعتها دائنة: تزيد بالدائن وتنقص بالمدين.', 'Assets, expenses and drawings increase with a debit; liabilities, capital and revenue increase with a credit.')}</small></div>`;
       }
     } catch (e) { entryHtml = ''; }
-    return L2('فهمتُ العملية هكذا:', 'Here is how I read it:') + `<ul class="mz-sum">${rows.join('')}</ul>` +
+    return (teach ? L2('هذا قيد العملية كما في المقرر:', 'Here is the entry, as in the course:') : L2('فهمتُ العملية هكذا:', 'Here is how I read it:')) + `<ul class="mz-sum">${rows.join('')}</ul>` +
       (entryHtml ? `<div class="mz-entry"><b>${L2('القيد المتوقع', 'The entry it makes')}</b>${entryHtml}</div>` : '') +
       (warn.length ? `<ul class="mz-warn">${warn.map(w => `<li>${w}</li>`).join('')}</ul>` : '') +
       mzBtn(L2('أرسلها للتسجيل التلقائي', 'Send to automatic recording'), () => mzPush('mz', mzDoOp(op)), 'primary') +
@@ -3924,7 +4032,8 @@ How the app works:
 - Settlement: cash, on account, part now, in instalments (down payment, number of instalments, months between them, first date; each instalment is tracked when due), by note. Early-payment discount terms (e.g. 2% within 10 days) are set when "on account" is chosen and are applied automatically when collected/paid within the period (discount allowed / earned). Shipping is one field next to the amount. Trade discounts are not recorded.
 - Any entry can be edited with its Edit button (journal, sales, purchases, operations pages): amount, date, description, accounts. Documents can be cancelled with a reversing entry; manual entries reversed.
 - Period end (التسويات والإقفال): automatic adjustments (depreciation, prepaid, unearned, interest), manual adjusting entries, closing entries, error check. Every statement says whether it balances. Reports can be printed or exported to PDF or Excel («طباعة التقرير / PDF / Excel»).
-- A cash payment can never exceed the cash available.
+- A cash payment can never exceed the cash available. Any entry can be deleted (Delete button next to Edit; permanent, noted in the operations log) unless the period is closed.
+- The course (the professor's slides, Harrison / Horngren Arabic edition): accounting = information system; users internal / external; four statements; qualitative characteristics (relevance: predictive, confirmatory, materiality; faithful representation: complete, neutral, free from error; enhancing: comparability, verifiability, timeliness, understandability); assumptions: accrual basis, going concern, entity, periodicity; constraint: cost. Debit-nature: assets, expenses, drawings; credit-nature: liabilities, capital, revenue. Cycle: journal → ledger (T-account, right side debit) → trial balance → adjustments (accrued / prepaid; never cash) → adjusted trial balance / worksheet → statements and closing (in the slides closing goes to retained earnings). Merchandising, perpetual inventory: purchases, freight-in, purchase returns / allowances and the discount earned all go to Inventory; a sale is two entries (revenue at price, cost of goods sold at cost); freight-out is an expense; sales returns two entries, allowances one; the cash discount allowed is a debit; terms like 10/10 n/30; the trade discount is never recorded (record the net amount: 20,000 − 10% = 18,000). Net sales, net purchases, COGS = opening + net purchases − closing, gross profit. When asked for an entry, give it as «من حـ/ … إلى حـ/ …» and explain each side by the account's nature.
 ${mz.tools ? `Tools: when the user describes a transaction to record, call prepare_operation once (the app opens the filled form; tell the user to check it and press «تسجيل» — never say it is recorded). To change an entry call open_edit with its reference. To check the books call review_books, then explain the problems and how to fix them. To look up entries call find_entries.` : `You cannot act in the app: tell the user exactly which button or page to use.`}
 
 Company data (today ${U.today()}):
@@ -4058,6 +4167,15 @@ ${recent}`;
     qReturn: () => returnForm(), qAccrual: () => accrualForm(), qDist: () => distributionForm(),
     editEntry: id => editEntry(id), exportReport: () => exportForm(), opFilter: setUi('opFilter'),
     helpQ: id => helpModal(id), printPage: () => pageExportForm(),
+    deleteEntry: id => {
+      const e = S.ledger().find(x => x.id === id);
+      const part = String(id).split(':')[1] || '';
+      const whole = /^[ief]$/.test(part);
+      const what = e ? `${e.ref} — ${descText(e.desc)} (${fmt(e.lines.reduce((s, l) => s + (+l.dr || 0), 0))})` : id;
+      askConfirm(L2(`سيُحذف ${whole ? 'المستند كاملاً مع تحصيلاته أو سداداته' : 'هذا القيد'} نهائياً: ${what}. لا يمكن التراجع، ويبقى ذكره في «العمليات» فقط. إن أردت أن يبقى في السجل استخدم «إلغاء» أو «عكس» بدلاً من الحذف. هل تريد الحذف؟`,
+        `This will permanently delete ${whole ? 'the whole document with its settlements' : 'this entry'}: ${what}. It cannot be undone; only the Operations log keeps a note. To keep it on record, cancel or reverse it instead. Delete?`),
+        () => { S.deleteEntry(id); toast(L2('تم الحذف', 'Deleted')); });
+    },
     // accounting equation (standalone exercise)
     eqTab: setUi('eqTab'), eqCols: () => eqColsForm(),
     eqAddRow: () => {
@@ -4100,6 +4218,7 @@ ${recent}`;
         () => { S.deleteCompany(id); toast(t('deleted')); });
     },
     langToggle: () => $('langBtn').click(),
+    themeToggle: () => $('themeBtn').click(),
     opening: () => openingForm(),
     capital: () => capitalForm(), newAccount: accountForm, newContact: contactForm, transfer: transferForm,
     collect: id => { const i = S.state.invoices.find(x => x.id === id); if (i && i.customerId) settleForm('customer', i.customerId, id); },
@@ -4234,6 +4353,12 @@ ${recent}`;
     else if (route === 'expenses') purchaseForm();
     else if (route === 'journal') journalForm();
     else opsChooser();
+  });
+  $('themeBtn').addEventListener('click', () => {
+    theme = theme === 'dark' ? 'light' : 'dark';
+    pref.set('uniacc.theme', theme);
+    applyTheme();
+    renderShell(); render();
   });
   $('langBtn').addEventListener('click', () => {
     lang = lang === 'ar' ? 'en' : 'ar';

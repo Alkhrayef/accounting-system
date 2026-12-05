@@ -48,9 +48,9 @@
   color-scheme: light;
 }
 
-/* Dark theme — the site's look on screen (set on <html data-theme="dark">); printing uses the light colors */
+/* Dark theme — the default look on screen; <html data-theme="light"> switches to the light colors (printing always uses them) */
 @media screen {
-  :root {
+  :root:not([data-theme="light"]) {
     color-scheme: dark;
     --bg: #0E1621;
     --card: #16202D;
@@ -83,7 +83,7 @@
     --hit-hover: rgba(255, 255, 255, .04);
     --shadow: 0 1px 2px rgba(0, 0, 0, .3);
   }
-  :root .modal::backdrop { background: rgba(0, 0, 0, .6); }
+  :root:not([data-theme="light"]) .modal::backdrop { background: rgba(0, 0, 0, .6); }
 }
 
 
@@ -761,3 +761,7 @@ body.on-start .mazen, body.on-start .mazen-fab, body.mz-open .mazen-fab { displa
   .card { border: 0; box-shadow: none; }
   .statement { max-width: none; }
 }
+.start-links { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+.mz-why { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--border); font-size: 12.5px; }
+.mz-why ul { margin: 4px 0 6px; padding-inline-start: 18px; }
+.mz-why li { margin: 2px 0; }
