@@ -149,7 +149,7 @@
   const NAV_BOTTOM = ['start', 'options', 'help', 'accounts'];
   const ROUTES = NAV.concat(NAV_BOTTOM);
   const rk = r => r === 'options' ? 'settings' : r; // label / icon key
-  const APP_NAME = () => L2('نظام المحاسبة', 'Accounting system');
+  const APP_NAME = () => L2('قيد', 'Qaid');
 
   /* ---------- Shell ---------- */
   function renderShell() {
@@ -3549,12 +3549,12 @@ Reply [] when nothing is wrong.`;
   /** Claude's plain text → safe HTML (bold and line breaks only). */
   const mzFormat = s => esc(String(s || '')).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^#+\s*/gm, '').replace(/\n/g, '<br>');
   const mzScroll = () => { const box = $('mzMsgs'); if (box) box.scrollTop = box.scrollHeight; };
-  const mzWelcome = () => L2(`<b>أهلاً، أنا مازن.</b> مساعدك في نظام المحاسبة. أستطيع:<ul>
+  const mzWelcome = () => L2(`<b>أهلاً، أنا مازن.</b> مساعدك في «قيد». أستطيع:<ul>
       <li>فهم أي عملية تكتبها بكلماتك (ولو بالأرقام كتابةً)، وترتيبها لك: الحساب والمبلغ وطريقة السداد وشرط الخصم والعمر والخردة والقيد المتوقع — ثم أرسلها للتسجيل التلقائي.</li>
       <li>الإجابة عن أي سؤال عن النظام: كيف يشتغل، وكيف تسجل أي قيد، و«وين ألقى …؟».</li>
       <li>مراجعة القيود واكتشاف الأخطاء.</li>
       <li>فتح أي قيد لتعديل مبلغه أو تاريخه أو بيانه.</li></ul>اكتب سؤالك أو العملية بالأسفل.`,
-    `<b>Hi, I'm Mazen,</b> your assistant in the accounting system. I can:<ul><li>record any operation you describe in your own words;</li><li>answer questions about the system and how to record entries;</li><li>review the entries and find mistakes;</li><li>open any entry so you can change its amount, date or description.</li></ul>Type a question or an operation below.`);
+    `<b>Hi, I'm Mazen,</b> your assistant in Qaid. I can:<ul><li>record any operation you describe in your own words;</li><li>answer questions about the system and how to record entries;</li><li>review the entries and find mistakes;</li><li>open any entry so you can change its amount, date or description.</li></ul>Type a question or an operation below.`);
   const MZ_SUGG = () => [
     L2('كيف يشتغل البرنامج؟', 'How does the program work?'),
     L2('ابي اشتري سيارة بقيمة 50 الف عليها خصم 5% اذا سددتها خلال 10 ايام وتصير خرده بعد 10 سنين بقيمة 10 الاف', 'Buy a car for 50,000 on account, 5% off if paid within 10 days, salvage 10,000 after 10 years'),
@@ -4020,7 +4020,7 @@ Reply [] when nothing is wrong.`;
     const tb = S.trialBalance(E, null, 'post').rows.map(r => `${r.a.code} ${r.a.ar}: ${r.dr ? 'Dr ' + r.dr : 'Cr ' + r.cr}`).join('\n') || '—';
     const recent = E.slice(-25).reverse().map(e => `${e.ref} ${e.date} ${descText(e.desc)} :: ` + e.lines.map(l => `${l.acc} ${+l.dr ? 'Dr ' + l.dr : 'Cr ' + l.cr}`).join(', ')).join('\n') || '—';
     const people = S.state.contacts.map(c => `${c.kind === 'customer' ? 'customer' : 'supplier'}: ${tx(c.name)} (balance ${S.contactBalance(c.id, c.kind)})`).join('\n') || '—';
-    return `You are "مازن" (Mazen), the assistant built into an Arabic accounting web app ("نظام المحاسبة") made for a Saudi university course "مبادئ المحاسبة والتقارير": double entry, accrual basis, perpetual inventory, no VAT, one cash account "النقدية" (1101). Reply in the user's language (Arabic unless they write English), short and practical: at most 8 short lines of plain text, no tables, no headings. Never invent figures: use only the data below or your tools.
+    return `You are "مازن" (Mazen), the assistant built into an Arabic accounting web app called «قيد» (Qaid) made for a Saudi university course "مبادئ المحاسبة والتقارير": double entry, accrual basis, perpetual inventory, no VAT, one cash account "النقدية" (1101). Reply in the user's language (Arabic unless they write English), short and practical: at most 8 short lines of plain text, no tables, no headings. Never invent figures: use only the data below or your tools.
 
 How the app works:
 - Menu: الرئيسية: لوحة التحكم (figures, quick buttons, balance status, accounting cycle checklist, chart)، العمليات (a log of everything recorded, edited or cancelled, with Edit buttons)، الأصول والالتزامات (asset register with sell, loans and notes, prepaid/unearned schedules)، المعادلة المحاسبية. التسجيل اليومي: الفواتير (sales and revenue)، المشتريات والمصروفات، قيود اليومية، العملاء والموردون (statements of account)، النقدية ورأس المال، المخزون وتكلفته. نهاية الفترة والتقارير: التسويات والإقفال، التقارير المالية. At the bottom: الشركات، الإعدادات (closing method, accounting period, backups, sample companies)، المساعدة، دليل الحسابات. Top bar: search (whole system), period menu, English button, «+ عملية جديدة». Every main page has «طباعة / PDF»; a «؟» next to titles explains the section.

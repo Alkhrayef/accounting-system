@@ -1,4 +1,4 @@
-# University Accounting Section – website
+# قيد (Qaid) – accounting web app
 
 A static accounting website (Arabic RTL with an English toggle) built around the course *Principles of Accounting & Reporting* (مبادئ المحاسبة والتقارير). It starts empty: you enter all the numbers.
 

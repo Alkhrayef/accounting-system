@@ -190,7 +190,7 @@
   function blank() {
     return {
       version: VERSION,
-      org: { ar: 'قسم المحاسبة – الجامعة', en: 'University Accounting Section' },
+      org: { ar: 'قيد', en: 'Qaid' },
       accounts: DEFAULT_ACCOUNTS.map(a => ({ ...a })),
       contacts: [], invoices: [], expenses: [], journals: [], schedules: [], log: [],
       // closeMethod: 'summary' (Income Summary, then Capital) | 'retained' (straight to retained earnings)

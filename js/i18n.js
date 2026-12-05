@@ -2,7 +2,7 @@
    Use {0}, {1}… for values inserted at run time. */
 window.I18N = {
   ar: {
-    'org.sub': 'نظام المحاسبة المالية',
+    'org.sub': 'قيد',
     'nav.dashboard': 'لوحة التحكم',
     'nav.position': 'الأصول والالتزامات',
     'sub.position': 'تكوين الأصول والالتزامات، سجل الأصول، والمستحقات',
@@ -294,7 +294,7 @@ window.I18N = {
   },
 
   en: {
-    'org.sub': 'Financial accounting system',
+    'org.sub': 'Qaid',
     'nav.dashboard': 'Dashboard',
     'nav.position': 'Assets & liabilities',
     'sub.position': 'What you own and owe, the asset register and what is due',
